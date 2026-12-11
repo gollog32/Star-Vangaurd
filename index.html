@@ -561,6 +561,75 @@
   }
   .secondary-btn:hover { background: rgba(255, 255, 255, 0.15); }
 
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(16, 32, 60, 0.72);
+    border: 1px solid rgba(56, 242, 255, 0.28);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .setting-row:hover {
+    border-color: var(--hud-cyan);
+    background: rgba(24, 48, 88, 0.82);
+  }
+  .setting-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #fff;
+  }
+  .setting-desc {
+    font-size: 11px;
+    color: #9ec5e6;
+    margin-top: 2px;
+  }
+  .toggle-switch {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+  .toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(56, 242, 255, 0.4);
+    transition: background 0.18s, border-color 0.18s;
+  }
+  .toggle-slider::before {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #d8eeff;
+    transition: transform 0.18s, background 0.18s;
+  }
+  .toggle-switch input:checked + .toggle-slider {
+    background: rgba(77, 255, 136, 0.32);
+    border-color: var(--hud-green);
+  }
+  .toggle-switch input:checked + .toggle-slider::before {
+    transform: translateX(19px);
+    background: var(--hud-green);
+  }
+
   .controls-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -814,6 +883,17 @@
 
       <button class="primary-btn" id="btn-launch" type="button">LAUNCH MISSION</button>
 
+      <label class="setting-row" for="toggle-invert-title">
+        <div>
+          <div class="setting-title">INVERT VERTICAL CONTROLS</div>
+          <div class="setting-desc">Flight-stick pitch: Down goes Up, Up goes Down</div>
+        </div>
+        <span class="toggle-switch">
+          <input type="checkbox" id="toggle-invert-title" />
+          <span class="toggle-slider"></span>
+        </span>
+      </label>
+
       <div class="controls-grid">
         <div class="ctrl-item"><span>Steer Fighter</span><span class="kbd">WASD / ARROWS</span></div>
         <div class="ctrl-item"><span>Fire Lasers</span><span class="kbd">SPACE / Z / CLICK</span></div>
@@ -836,6 +916,17 @@
       <h2 class="logo-title" style="font-size:30px;">HOLDING PATTERN</h2>
       <p class="logo-sub">Engines idling. Resume flight or return to sector command.</p>
       <button class="primary-btn" id="btn-resume" type="button">RESUME FLIGHT</button>
+
+      <label class="setting-row" for="toggle-invert-pause">
+        <div>
+          <div class="setting-title">INVERT VERTICAL CONTROLS</div>
+          <div class="setting-desc">Down goes Up, Up goes Down</div>
+        </div>
+        <span class="toggle-switch">
+          <input type="checkbox" id="toggle-invert-pause" />
+          <span class="toggle-slider"></span>
+        </span>
+      </label>
       <div class="secondary-row">
         <button class="secondary-btn" id="btn-restart-pause" type="button">RESTART SECTOR</button>
         <button class="secondary-btn" id="btn-menu-pause" type="button">MAIN MENU</button>
@@ -1191,6 +1282,16 @@
       if (val > prev) localStorage.setItem('star_vanguard_hs', String(val));
     } catch {}
   }
+  function loadInvertY() {
+    try {
+      return localStorage.getItem('star_vanguard_invert_y') === '1';
+    } catch { return false; }
+  }
+  function saveInvertY(val) {
+    try {
+      localStorage.setItem('star_vanguard_invert_y', val ? '1' : '0');
+    } catch {}
+  }
 
   const state = {
     mode: 'title', // title | playing | paused | gameover | victory
@@ -1207,7 +1308,7 @@
     laserLevel: 1, // 1: Twin, 2: Twin Hyper, 3: Triple Plasma
     sectorTime: 0,
     bossActive: false,
-    invertY: false,
+    invertY: loadInvertY(),
     touchMode: 'auto', // auto | on | off
     invulnTimer: 0,
     fireCooldown: 0,
@@ -2723,11 +2824,30 @@
     btnMute.classList.add('active');
 
     const btnInvert = document.getElementById('btn-invert');
-    btnInvert.addEventListener('click', () => {
-      state.invertY = !state.invertY;
+    const toggleInvertTitle = document.getElementById('toggle-invert-title');
+    const toggleInvertPause = document.getElementById('toggle-invert-pause');
+
+    function syncInvertYUI() {
       btnInvert.textContent = state.invertY ? 'INV-Y: ON' : 'INV-Y: OFF';
       btnInvert.classList.toggle('active', state.invertY);
-    });
+      if (toggleInvertTitle) toggleInvertTitle.checked = state.invertY;
+      if (toggleInvertPause) toggleInvertPause.checked = state.invertY;
+    }
+
+    function setInvertY(val) {
+      state.invertY = !!val;
+      saveInvertY(state.invertY);
+      syncInvertYUI();
+    }
+
+    btnInvert.addEventListener('click', () => setInvertY(!state.invertY));
+    if (toggleInvertTitle) {
+      toggleInvertTitle.addEventListener('change', (e) => setInvertY(e.target.checked));
+    }
+    if (toggleInvertPause) {
+      toggleInvertPause.addEventListener('change', (e) => setInvertY(e.target.checked));
+    }
+    syncInvertYUI();
 
     const btnTouch = document.getElementById('btn-touch');
     btnTouch.addEventListener('click', () => {
