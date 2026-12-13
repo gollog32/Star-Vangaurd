@@ -792,6 +792,47 @@
   <canvas id="gl-canvas"></canvas>
   <div class="vignette"></div>
   <div id="fx-flash"></div>
+  <svg id="cockpit-glass-hud" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;opacity:0;transition:opacity 0.25s ease;">
+    <!-- Canopy arch framing vignette -->
+    <defs>
+      <linearGradient id="canopyTint" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.06"/>
+        <stop offset="50%" stop-color="#000000" stop-opacity="0"/>
+        <stop offset="100%" stop-color="#020617" stop-opacity="0.22"/>
+      </linearGradient>
+    </defs>
+    <rect width="1000" height="600" fill="url(#canopyTint)"/>
+    <!-- Holographic pitch ladder & boresight -->
+    <g id="hud-pitch-group" stroke="rgba(52,245,168,0.42)" stroke-width="1.5" fill="none">
+      <line x1="390" y1="220" x2="435" y2="220"/>
+      <line x1="565" y1="220" x2="610" y2="220"/>
+      <line x1="390" y1="220" x2="390" y2="232"/>
+      <line x1="610" y1="220" x2="610" y2="232"/>
+
+      <line x1="355" y1="300" x2="425" y2="300" stroke="rgba(92,225,255,0.55)"/>
+      <line x1="575" y1="300" x2="645" y2="300" stroke="rgba(92,225,255,0.55)"/>
+
+      <line x1="390" y1="380" x2="435" y2="380" stroke-dasharray="6,5"/>
+      <line x1="565" y1="380" x2="610" y2="380" stroke-dasharray="6,5"/>
+      <line x1="390" y1="380" x2="390" y2="368"/>
+      <line x1="610" y1="380" x2="610" y2="368"/>
+
+      <!-- Center Flight Path Marker -->
+      <circle cx="500" cy="300" r="8" stroke="rgba(52,245,168,0.65)" stroke-width="1.6"/>
+      <line x1="484" y1="300" x2="492" y2="300" stroke="rgba(52,245,168,0.65)"/>
+      <line x1="508" y1="300" x2="516" y2="300" stroke="rgba(52,245,168,0.65)"/>
+      <line x1="500" y1="286" x2="500" y2="292" stroke="rgba(52,245,168,0.65)"/>
+    </g>
+    <!-- Heading compass tape at top-center -->
+    <g stroke="rgba(92,225,255,0.36)" stroke-width="1.2">
+      <line x1="390" y1="92" x2="610" y2="92"/>
+      <line x1="420" y1="92" x2="420" y2="100"/>
+      <line x1="460" y1="92" x2="460" y2="100"/>
+      <line x1="500" y1="92" x2="500" y2="105" stroke="rgba(52,245,168,0.75)"/>
+      <line x1="540" y1="92" x2="540" y2="100"/>
+      <line x1="580" y1="92" x2="580" y2="100"/>
+    </g>
+  </svg>
 
   <!-- HUD -->
   <div id="hud">
@@ -833,6 +874,7 @@
         <div class="hud-btns">
           <button class="icon-btn" id="btn-mute" type="button">SFX: ON</button>
           <button class="icon-btn" id="btn-invert" type="button">INV-Y: OFF</button>
+          <button class="icon-btn" id="btn-view" type="button">VIEW: COCKPIT</button>
           <button class="icon-btn" id="btn-touch" type="button">TOUCH: AUTO</button>
           <button class="icon-btn" id="btn-pause" type="button">PAUSE</button>
         </div>
@@ -899,12 +941,24 @@
         </span>
       </label>
 
+      <label class="setting-row" for="toggle-cockpit-title">
+        <div>
+          <div class="setting-title">COCKPIT VIEW (DEFAULT)</div>
+          <div class="setting-desc">First-person fighter canopy HUD · Press V in flight to switch</div>
+        </div>
+        <span class="toggle-switch">
+          <input type="checkbox" id="toggle-cockpit-title" checked />
+          <span class="toggle-slider"></span>
+        </span>
+      </label>
+
       <div class="controls-grid">
         <div class="ctrl-item"><span>Steer Fighter</span><span class="kbd">WASD / ARROWS</span></div>
         <div class="ctrl-item"><span>Fire Cannons</span><span class="kbd">SPACE / Z / CLICK</span></div>
         <div class="ctrl-item"><span>Barrel Roll (Deflect)</span><span class="kbd">Q / E / DOUBLE-TAP</span></div>
         <div class="ctrl-item"><span>Nova Smart Bomb</span><span class="kbd">X / RIGHT-CLICK</span></div>
         <div class="ctrl-item"><span>Afterburner / Brake</span><span class="kbd">SHIFT / C</span></div>
+        <div class="ctrl-item"><span>Cockpit / Chase View</span><span class="kbd">V</span></div>
         <div class="ctrl-item"><span>Pause Mission</span><span class="kbd">P / ESC</span></div>
       </div>
 
@@ -929,6 +983,17 @@
         </div>
         <span class="toggle-switch">
           <input type="checkbox" id="toggle-invert-pause" />
+          <span class="toggle-slider"></span>
+        </span>
+      </label>
+
+      <label class="setting-row" for="toggle-cockpit-pause">
+        <div>
+          <div class="setting-title">COCKPIT VIEW</div>
+          <div class="setting-desc">Toggle first-person canopy / chase camera (V)</div>
+        </div>
+        <span class="toggle-switch">
+          <input type="checkbox" id="toggle-cockpit-pause" checked />
           <span class="toggle-slider"></span>
         </span>
       </label>
@@ -1672,6 +1737,16 @@
     try { localStorage.setItem('star_vanguard_invert_y', val ? '1' : '0'); }
     catch {}
   }
+  function loadCockpitView() {
+    try {
+      const v = localStorage.getItem('star_vanguard_cockpit');
+      return v === null ? true : v === '1';
+    } catch { return true; }
+  }
+  function saveCockpitView(val) {
+    try { localStorage.setItem('star_vanguard_cockpit', val ? '1' : '0'); }
+    catch {}
+  }
 
   const state = {
     mode: 'title',
@@ -1689,6 +1764,7 @@
     sectorTime: 0,
     bossActive: false,
     invertY: loadInvertY(),
+    cockpitView: loadCockpitView(),
     touchMode: 'auto',
     invulnTimer: 0,
     fireCooldown: 0,
@@ -1716,6 +1792,7 @@
   let sunLight, hemiLight, engineLight, muzzleLight;
   let skyDome, terrainMesh, planetGroup, starField, cloudSprites = [];
   let playerGroup, flameCoreL, flameCoreR, flameGlowL, flameGlowR, rollShieldMesh;
+  let cockpitGroup, cockpitShieldMesh, cockpitLedL, cockpitLedR;
   let reticleNear, reticleFar;
 
   const playerBullets = [];
@@ -1893,6 +1970,7 @@
     buildTerrain();
     buildVolumetricClouds();
     buildPlayerShip();
+    buildCockpitRig();
     buildReticles();
 
     applySectorTheme(0);
@@ -2182,6 +2260,128 @@
     playerGroup.add(rollShieldMesh);
 
     scene.add(playerGroup);
+  }
+
+  function buildCockpitRig() {
+    cockpitGroup = new THREE.Group();
+
+    const frameMat = new THREE.MeshStandardMaterial({
+      color: 0x161e2b,
+      map: textures.hullTex.map,
+      bumpMap: textures.hullTex.bumpMap,
+      bumpScale: 0.04,
+      metalness: 0.78,
+      roughness: 0.36
+    });
+    const dashMat = new THREE.MeshStandardMaterial({
+      color: 0x0d131f,
+      metalness: 0.55,
+      roughness: 0.52
+    });
+    const mfdMat = new THREE.MeshBasicMaterial({ color: 0x0b3a54 });
+    const glowCyanMat = new THREE.MeshBasicMaterial({ color: 0x5ce1ff });
+    const glowGreenMat = new THREE.MeshBasicMaterial({ color: 0x34f5a8 });
+
+    // Lower curved glare shield & instrument coaming
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.45, 1.35), dashMat);
+    dash.position.set(0, -1.08, -1.55);
+    dash.rotation.x = 0.22;
+    cockpitGroup.add(dash);
+
+    // Recessed angled MFD screens on left/center/right console
+    const mfdCenter = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.24), mfdMat);
+    mfdCenter.position.set(0, -0.84, -1.42);
+    mfdCenter.rotation.x = -0.35;
+    cockpitGroup.add(mfdCenter);
+
+    const mfdBorder = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.025), glowCyanMat);
+    mfdBorder.position.set(0, -0.73, -1.41);
+    mfdBorder.rotation.x = -0.35;
+    cockpitGroup.add(mfdBorder);
+
+    cockpitLedL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.028, 0.02), glowGreenMat);
+    cockpitLedL.position.set(-0.78, -0.83, -1.38);
+    cockpitLedL.rotation.z = 0.14;
+    cockpitGroup.add(cockpitLedL);
+
+    cockpitLedR = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.028, 0.02), glowCyanMat);
+    cockpitLedR.position.set(0.78, -0.83, -1.38);
+    cockpitLedR.rotation.z = -0.14;
+    cockpitGroup.add(cockpitLedR);
+
+    // Holographic HUD combiner glass frame mounted on top of glare shield
+    const combL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.48, 0.04), frameMat);
+    combL.position.set(-0.46, -0.58, -1.35);
+    combL.rotation.z = 0.08;
+    const combR = combL.clone();
+    combR.position.x = 0.46;
+    combR.rotation.z = -0.08;
+    cockpitGroup.add(combL, combR);
+
+    // Armored Canopy Bow Struts (Left, Right, and Upper Arch)
+    const strutGeo = new THREE.BoxGeometry(0.11, 2.3, 0.16);
+    const strutL = new THREE.Mesh(strutGeo, frameMat);
+    strutL.position.set(-1.55, 0.05, -1.25);
+    strutL.rotation.z = -0.26;
+    strutL.rotation.y = 0.25;
+    cockpitGroup.add(strutL);
+
+    const strutR = strutL.clone();
+    strutR.position.x = 1.55;
+    strutR.rotation.z = 0.26;
+    strutR.rotation.y = -0.25;
+    cockpitGroup.add(strutR);
+
+    const topArch = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.11, 0.18), frameMat);
+    topArch.position.set(0, 1.08, -1.18);
+    cockpitGroup.add(topArch);
+
+    // Side canopy sills
+    const sillGeo = new THREE.BoxGeometry(0.22, 0.18, 2.1);
+    const sillL = new THREE.Mesh(sillGeo, frameMat);
+    sillL.position.set(-1.62, -0.85, -0.9);
+    const sillR = sillL.clone();
+    sillR.position.x = 1.62;
+    cockpitGroup.add(sillL, sillR);
+
+    // Visible forward nose tip & flanking laser cannon barrels from pilot perspective
+    const noseTip = new THREE.Mesh(new THREE.ConeGeometry(0.32, 2.4, 10), mat.shipHull);
+    noseTip.rotation.x = -Math.PI / 2;
+    noseTip.scale.set(1.25, 0.45, 1.0);
+    noseTip.position.set(0, -1.02, -3.2);
+    cockpitGroup.add(noseTip);
+
+    const barrelGeo = new THREE.CylinderGeometry(0.06, 0.085, 2.1, 10);
+    barrelGeo.rotateX(Math.PI / 2);
+    [-1.72, 1.72].forEach((x) => {
+      const b = new THREE.Mesh(barrelGeo, mat.shipDarkTrim);
+      b.position.set(x, -0.68, -2.55);
+      cockpitGroup.add(b);
+      const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.28, 10), mat.shipCrimson);
+      tip.rotation.x = Math.PI / 2;
+      tip.position.set(x, -0.68, -2.0);
+      cockpitGroup.add(tip);
+    });
+
+    // Canopy deflector energy shimmer during barrel roll
+    cockpitShieldMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.9, 1.9, 3.2, 20, 4, true),
+      new THREE.MeshBasicMaterial({
+        color: 0x5ce1ff,
+        wireframe: true,
+        transparent: true,
+        opacity: 0,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    cockpitShieldMesh.rotation.x = Math.PI / 2;
+    cockpitShieldMesh.position.set(0, 0, -1.4);
+    cockpitGroup.add(cockpitShieldMesh);
+
+    cockpitGroup.visible = false;
+    camera.add(cockpitGroup);
+    scene.add(camera);
   }
 
   function buildReticles() {
@@ -2699,6 +2899,7 @@
       if (code === 'KeyQ') triggerBarrelRoll(1);
       if (code === 'KeyE') triggerBarrelRoll(-1);
       if (code === 'KeyX') triggerNovaBomb();
+      if (code === 'KeyV' && window.setCockpitView) window.setCockpitView(!state.cockpitView);
     }
     keys[code] = true;
   });
@@ -2890,6 +3091,7 @@
 
     const nextBtn = document.getElementById('btn-next-or-retry');
     nextBtn.textContent = hasNext ? `LAUNCH SECTOR 0${state.sectorIndex + 2}` : (victory ? 'PLAY AGAIN (SECTOR 01)' : 'RETRY SECTOR');
+    document.getElementById('cockpit-glass-hud').style.opacity = '0';
     document.getElementById('end-overlay').classList.remove('hidden');
   }
 
@@ -2924,6 +3126,9 @@
       flameCoreR.scale.set(1, 1, pulse);
       reticleNear.visible = false;
       reticleFar.visible = false;
+      playerGroup.visible = true;
+      cockpitGroup.visible = false;
+      document.getElementById('cockpit-glass-hud').style.opacity = '0';
       scrollWorld(dt, 64);
       camera.position.set(playerGroup.position.x * 0.4 + 2.8, 2.8 + playerGroup.position.y * 0.25, 13.5);
       camera.lookAt(playerGroup.position.x * 0.7, playerGroup.position.y * 0.5, -18);
@@ -2966,7 +3171,7 @@
 
     // Afterburner Boost & Airbrake
     const wantBoost = (keys.ShiftLeft || keys.ShiftRight || touchInput.boost) && state.boost > 4;
-    const wantBrake = (keys.KeyC || keys.KeyV) && state.boost > 4 && !wantBoost;
+    const wantBrake = keys.KeyC && state.boost > 4 && !wantBoost;
     if (wantBoost && !state.boosting) audio.boost();
     state.boosting = wantBoost;
     state.braking = wantBrake;
@@ -2985,7 +3190,8 @@
     flameGlowR.scale.set(glowSc, glowSc, 1);
     engineLight.intensity = wantBoost ? 16 : 8;
 
-    const targetFov = wantBoost ? 72 : wantBrake ? 54 : 60;
+    const baseFov = state.cockpitView ? 68 : 60;
+    const targetFov = wantBoost ? baseFov + 12 : wantBrake ? baseFov - 6 : baseFov;
     camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 7);
     camera.updateProjectionMatrix();
 
@@ -2999,11 +3205,13 @@
       roll = state.rollDir * frac * Math.PI * 2;
       rollShieldMesh.material.opacity = 0.48;
       rollShieldMesh.rotation.y += dt * 8;
+      cockpitShieldMesh.material.opacity = 0.42;
+      cockpitShieldMesh.rotation.z += dt * 7;
     } else {
       rollShieldMesh.material.opacity = 0;
+      cockpitShieldMesh.material.opacity = 0;
     }
     playerGroup.rotation.set(pitch, yaw, roll);
-    playerGroup.visible = state.invulnTimer <= 0 || Math.floor(state.invulnTimer * 18) % 2 === 0;
 
     // Dual-Reticle Projection
     const aimX = state.shipX + state.velX * 0.42;
@@ -3019,14 +3227,50 @@
 
     if (keys.Space || keys.KeyZ || pointerFire || touchInput.fire) firePlayerLaser();
 
-    const shakeX = state.cameraShake > 0 ? (Math.random() - 0.5) * state.cameraShake * 1.4 : 0;
-    const shakeY = state.cameraShake > 0 ? (Math.random() - 0.5) * state.cameraShake * 1.4 : 0;
-    camera.position.set(
-      state.shipX * 0.52 + shakeX,
-      3.4 + state.shipY * 0.46 + shakeY,
-      14.8 + (wantBoost ? 1.5 : wantBrake ? -1.0 : 0)
-    );
-    camera.lookAt(state.shipX * 0.78, state.shipY * 0.72, -36);
+    const shakeX = state.cameraShake > 0 ? (Math.random() - 0.5) * state.cameraShake * 1.1 : 0;
+    const shakeY = state.cameraShake > 0 ? (Math.random() - 0.5) * state.cameraShake * 1.1 : 0;
+    const glassHud = document.getElementById('cockpit-glass-hud');
+
+    if (state.cockpitView) {
+      playerGroup.visible = false;
+      cockpitGroup.visible = true;
+      glassHud.style.opacity = '1';
+
+      // Position camera directly in the pilot's seat
+      camera.position.set(state.shipX + shakeX * 0.45, state.shipY + 0.32 + shakeY * 0.45, -0.35);
+      camera.rotation.order = 'YXZ';
+      camera.rotation.set(
+        pitch * 0.65,
+        yaw * 0.65,
+        state.rollTimer > 0 ? roll : roll * 0.42
+      );
+
+      // Subtle G-force cockpit inertia & boost pull-back
+      cockpitGroup.position.set(
+        -state.velX * 0.0045 + shakeX * 0.06,
+        -state.velY * 0.004 + shakeY * 0.06,
+        wantBoost ? 0.09 : wantBrake ? -0.05 : 0
+      );
+
+      // Dynamic holographic pitch-ladder shift
+      const pitchEl = document.getElementById('hud-pitch-group');
+      if (pitchEl) {
+        const deg = (-roll * 26).toFixed(1);
+        const py = (state.velY * 1.8).toFixed(1);
+        pitchEl.setAttribute('transform', `translate(0, ${py}) rotate(${deg}, 500, 300)`);
+      }
+    } else {
+      playerGroup.visible = state.invulnTimer <= 0 || Math.floor(state.invulnTimer * 18) % 2 === 0;
+      cockpitGroup.visible = false;
+      glassHud.style.opacity = '0';
+
+      camera.position.set(
+        state.shipX * 0.52 + shakeX,
+        3.4 + state.shipY * 0.46 + shakeY,
+        14.8 + (wantBoost ? 1.5 : wantBrake ? -1.0 : 0)
+      );
+      camera.lookAt(state.shipX * 0.78, state.shipY * 0.72, -36);
+    }
 
     scrollWorld(dt, worldSpeed);
 
@@ -3471,6 +3715,24 @@
       state.invertY = !!val;
       saveInvertY(state.invertY);
       syncInvertYUI();
+
+    const btnView = document.getElementById('btn-view');
+    const toggleCockpitTitle = document.getElementById('toggle-cockpit-title');
+    const toggleCockpitPause = document.getElementById('toggle-cockpit-pause');
+
+    window.setCockpitView = function(val) {
+      state.cockpitView = !!val;
+      saveCockpitView(state.cockpitView);
+      btnView.textContent = state.cockpitView ? 'VIEW: COCKPIT' : 'VIEW: CHASE';
+      btnView.classList.toggle('active', state.cockpitView);
+      if (toggleCockpitTitle) toggleCockpitTitle.checked = state.cockpitView;
+      if (toggleCockpitPause) toggleCockpitPause.checked = state.cockpitView;
+    };
+
+    btnView.addEventListener('click', () => window.setCockpitView(!state.cockpitView));
+    if (toggleCockpitTitle) toggleCockpitTitle.addEventListener('change', (e) => window.setCockpitView(e.target.checked));
+    if (toggleCockpitPause) toggleCockpitPause.addEventListener('change', (e) => window.setCockpitView(e.target.checked));
+    window.setCockpitView(state.cockpitView);
     }
 
     btnInvert.addEventListener('click', () => setInvertY(!state.invertY));
