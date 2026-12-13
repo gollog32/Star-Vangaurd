@@ -1,4 +1,4 @@
-const CACHE_NAME = 'star-vanguard-v4';
+const CACHE_NAME = 'star-vanguard-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
